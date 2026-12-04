@@ -2,6 +2,8 @@
 
 This example is adapted from https://github.com/probabl-ai/forecasting.
 
+Slides from Olivier Grisel's presentation at Compute! Paris 2026: https://ogrisel.github.io/tfm_vs_classical_ml_predictive_uncertainty/
+
 The goal is to have a dataset and prediction pipeline that can be used to
 experiment with features of skore and other packages.
 
