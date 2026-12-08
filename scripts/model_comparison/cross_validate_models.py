@@ -1,7 +1,7 @@
 """
 Walk-forward cross-validation for one pipeline (hgb_mean, hgb_quantile,
 hgb_quantile_recal, hgb_quantile_conformal, tabicl, tabicl_recal,
-tabicl_conformal, kumo_tabular, kumo_tabular_recal, chronos2, kumo_forecast,
+tabicl_conformal, kumo_tabular, kumo_tabular_recal, chronos2, chronos3, kumo_forecast,
 tabicl_forecast or t0_gamma), using the same strategy as `cross_validate.py` (`elf.cross_val_predict`, no skore): iterate over all
 `electricity_load_forecasting.splitter.TimeSeriesSplitter` folds, fit on train,
 predict and score on test, concatenate across folds.
@@ -39,6 +39,9 @@ Run from the repository root:
         --model chronos2 --device cuda \
         --output_dir results/model_comparison/my_study
     python scripts/model_comparison/cross_validate_models.py \
+        --model chronos3 --device cuda \
+        --output_dir results/model_comparison/my_study
+    python scripts/model_comparison/cross_validate_models.py \
         --model kumo_forecast --device cuda \
         --output_dir results/model_comparison/my_study
     python scripts/model_comparison/cross_validate_models.py \
@@ -51,7 +54,7 @@ Run from the repository root:
 Use `--reports` to also write the skrub fit/predict/single-date reports.
 Weather defaults to the safe-lead historical forecasts (`--weather forecast`):
 day1 for horizons <=`elf.DAY1_MAX_HORIZON` (18h) and day2 above that. For
-`chronos2` and `t0_gamma`, one call forecasts all horizons, so each future step
+`chronos2`, `chronos3` and `t0_gamma`, one call forecasts all horizons, so each future step
 gets the lead the per-horizon models would use for that step (day1 for the past
 and steps <=18, day2 after). Use `--weather oracle` for the oracle weather
 files.
@@ -114,6 +117,7 @@ parser.add_argument(
         "kumo_tabular",
         "kumo_tabular_recal",
         "chronos2",
+        "chronos3",
         "kumo_forecast",
         "tabicl_forecast",
         "t0_gamma",
@@ -142,14 +146,19 @@ parser.add_argument(
     help="extra feature groups for the lagged-feature models (hgb_*, tabicl*, "
     "kumo_tabular*); see elf.FEATURE_GROUPS",
 )
-# chronos2-specific
+# chronos2/chronos3-specific
 parser.add_argument(
     "--forecaster",
     choices=["chronos", "stub"],
     default="chronos",
-    help="forecaster used by --model chronos2",
+    help="forecaster used by --model chronos2/chronos3",
 )
-parser.add_argument("--chronos_model", default="amazon/chronos-2")
+parser.add_argument(
+    "--chronos_model",
+    default=None,
+    help="Hugging Face id; default amazon/chronos-2 (chronos2) or "
+    "amazon/chronos-3-base (chronos3, e.g. amazon/chronos-3-large)",
+)
 parser.add_argument(
     "--weather",
     choices=["oracle", "forecast"],
@@ -196,6 +205,7 @@ args = parser.parse_args()
 
 uses_lagged_features = not args.model.endswith("_forecast") and args.model not in (
     "chronos2",
+    "chronos3",
     "t0_gamma",
 )
 if args.feature_groups and not uses_lagged_features:
@@ -269,14 +279,17 @@ elif args.model == "kumo_tabular_recal":
         max_train_rows=args.max_train_rows or None,
         recalibrate=True,
     )
-elif args.model == "chronos2":
+elif args.model in ("chronos2", "chronos3"):
     from electricity_load_forecasting import chronos as cf
 
     if args.forecaster == "stub":
         forecaster = cf.SeasonalNaiveForecaster()
     else:
-        forecaster = cf.Chronos2Forecaster(
-            model=args.chronos_model,
+        forecaster = cf.ChronosForecaster(
+            model=args.chronos_model
+            or {"chronos2": "amazon/chronos-2", "chronos3": "amazon/chronos-3-base"}[
+                args.model
+            ],
             device_map=args.device,
             dtype=args.dtype,
             batch_size=args.batch_size,
@@ -415,7 +428,7 @@ def weather_file(horizon):
 
 
 metadata["day1_max_horizon"] = elf.DAY1_MAX_HORIZON
-if args.model in ("chronos2", "t0_gamma"):
+if args.model in ("chronos2", "chronos3", "t0_gamma"):
     n_steps = max(HORIZONS)
     metadata["forecaster"] = forecaster.get_params()
     metadata["context_hours"] = args.context_hours

@@ -23,7 +23,7 @@ dependencies = [
 
 [project.optional-dependencies]
 chronos = [
-    "chronos-forecasting",
+    "chronos-forecasting>=3.0",
     "torch",
 ]
 tabicl = [

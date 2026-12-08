@@ -1,5 +1,5 @@
 """
-Chronos-2 variant of the load forecasting pipeline.
+Chronos (-2 / -3) variant of the load forecasting pipeline.
 
 Everything that is not specific to Chronos (history loading, resampling, X/y
 construction, walk-forward splitter, post-processing, scorers, plotting) is
@@ -11,7 +11,8 @@ here:
 - `ChronosHistoryRegressor`: an sklearn-like estimator which, for each
   prediction time t, builds the context window ending at t (inclusive) and
   asks a forecaster for the next `max(horizons)` hours in a single call.
-- Forecasters: `Chronos2Forecaster` (real model) and `SeasonalNaiveForecaster`
+- Forecasters: `ChronosForecaster` (real model, Chronos-2 or
+  Chronos-3) and `SeasonalNaiveForecaster`
   (cheap stub with the same interface, for smoke tests).
 - `make_chronos_data_op`: DataOp with the same inputs, outputs and scoring as
   `electricity_load_forecasting.make_data_op`, so reports are comparable.
@@ -141,7 +142,7 @@ class ChronosHistoryRegressor(RegressorMixin, BaseEstimator):
         (1-d float array, NaN for missing hours) and, when covariates are
         used, `past_covariates` and `future_covariates` (dicts of 1-d float
         arrays, NaN for missing values). It should be an estimator holding
-        only parameters (see `Chronos2Forecaster`) as it gets cloned.
+        only parameters (see `ChronosForecaster`) as it gets cloned.
     horizons : tuple of int
         Horizons in hours, same as given to `elf.get_X_y`.
     quantiles : tuple of float or None
@@ -321,17 +322,18 @@ class SeasonalNaiveForecaster(BaseEstimator):
 @functools.lru_cache(maxsize=2)
 def _load_chronos_pipeline(model, device_map, dtype):
     import torch
-    from chronos import Chronos2Pipeline
+    from chronos import BaseChronosPipeline
 
     if device_map is None:
         device_map = "cuda" if torch.cuda.is_available() else "cpu"
     kwargs = {} if dtype is None else {"dtype": getattr(torch, dtype)}
-    return Chronos2Pipeline.from_pretrained(model, device_map=device_map, **kwargs)
+    # the pipeline class (Chronos-2, Chronos-3) is chosen from the model config
+    return BaseChronosPipeline.from_pretrained(model, device_map=device_map, **kwargs)
 
 
-class Chronos2Forecaster(BaseEstimator):
+class ChronosForecaster(BaseEstimator):
     """
-    Zero-shot Chronos-2 (`chronos-forecasting` package).
+    Zero-shot Chronos-2 or Chronos-3 (`chronos-forecasting>=3` package).
 
     Holds parameters only: the pipeline is loaded lazily and cached at module
     level, so cloning (done by skrub / skore for each fit) does not copy or
@@ -340,8 +342,8 @@ class Chronos2Forecaster(BaseEstimator):
     Parameters
     ----------
     model : str
-        Hugging Face model id or local path, e.g. "amazon/chronos-2" or the
-        smaller "autogluon/chronos-2-small".
+        Hugging Face model id or local path, e.g. "amazon/chronos-2",
+        "autogluon/chronos-2-small" or "amazon/chronos-3-base".
     device_map : str or None
         None selects cuda when available, else cpu.
     dtype : str or None
@@ -406,7 +408,7 @@ def make_chronos_data_op(
     Weather lead: see the module docstring.
     """
     if forecaster is None:
-        forecaster = Chronos2Forecaster()
+        forecaster = ChronosForecaster()
     quantile_regression = quantiles is not None
 
     range_start = skrub.var("start").skb.set_description(

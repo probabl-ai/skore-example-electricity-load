@@ -1089,7 +1089,7 @@ packages:
   - joblib
   - optuna
   - optuna-dashboard
-  - chronos-forecasting ; extra == 'chronos'
+  - chronos-forecasting>=3.0 ; extra == 'chronos'
   - torch ; extra == 'chronos'
   - tabicl[forecast] ; extra == 'tabicl'
   - structured-data-models @ git+https://github.com/NVIDIA/structured-data-models.git@78130b67d1712232c38089c54687b30b8b032ec6 ; extra == 'kumo'

@@ -9,7 +9,7 @@ only holds:
 
 - `T0Forecaster`: wrapper around `t0.T0Forecaster` (the `tfc-t0` package),
   exposing the same `predict(inputs, prediction_length, quantile_levels)`
-  interface as `Chronos2Forecaster` so it can be dropped into the Chronos
+  interface as `ChronosForecaster` so it can be dropped into the Chronos
   DataOp unchanged.
 - `make_t0_data_op`: same contract as `elf.make_data_op`, delegating to
   `chronos.make_chronos_data_op` with a t0 forecaster.

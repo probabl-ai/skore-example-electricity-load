@@ -274,7 +274,7 @@ def check_univariate():
 
 # %%
 def check_real_model():
-    forecaster = cf.Chronos2Forecaster(model=args.model, device_map=args.device)
+    forecaster = cf.ChronosForecaster(model=args.model, device_map=args.device)
 
     def split_func(X, y):
         X_train, X_test, y_train, y_test = elf.train_test_split(X, y)
