@@ -41,8 +41,12 @@ MODEL_ORDER = [
     "kumo_tabular",
     "kumo_forecast",
     "chronos2_ctx4000",
+    "chronos2_ctx8192",
     "chronos3_ctx4000",
+    "chronos3_ctx16384",
+    "chronos3_ctx32768",
     "chronos3_tiny_ctx4000",
+    "chronos3_tiny_ctx32768",
     "t0_gamma",
 ]
 

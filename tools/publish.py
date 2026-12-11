@@ -16,6 +16,7 @@ SECTION_TITLES = {
     "feature-engineering": "Feature engineering",
     "calibration": "Calibration",
     "weather-impact": "Weather data impact",
+    "context-length": "Chronos-3 context length",
     "retraining-frequency": "Retraining frequency",
     "history-length": "Training-history length",
     "tuning": "Hyperparameter tuning",
